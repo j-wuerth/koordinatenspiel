@@ -9,8 +9,8 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171a21;--card:#232834;--fg:#eceff4;--mute:#9aa3b2;--grid:#343b4a;--axis:#eceff4;--acc:#ff7a52;--acc2:#4fd1c0;--good:#4fd1c0;--q:rgba(255,255,255,.05)}}
 :root[data-theme="dark"]{--bg:#171a21;--card:#232834;--fg:#eceff4;--mute:#9aa3b2;--grid:#343b4a;--axis:#eceff4;--acc:#ff7a52;--acc2:#4fd1c0;--good:#4fd1c0;--q:rgba(255,255,255,.05)}
 *{box-sizing:border-box}
-html,body{margin:0;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
-button,canvas{touch-action:manipulation}
+html,body{margin:0;touch-action:pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button,canvas{touch-action:pan-y}
 body{background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center}
 main{width:100%;max-width:560px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .top{display:flex;justify-content:space-between;align-items:baseline}
@@ -63,6 +63,11 @@ button:active{transform:translateY(2px);box-shadow:none}
 .sw{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:100%}
 .sw button{width:40px;height:40px;border-radius:50%;border:3px solid var(--card);padding:0}
 .sw button.on{border-color:var(--fg);transform:scale(1.12)}
+.tbar{position:relative;height:40px;border-radius:12px;background:var(--card);overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tbar i{position:absolute;left:0;top:0;bottom:0;width:100%;background:var(--acc2)}
+.tbar b{position:relative;display:block;text-align:center;line-height:40px;font-size:24px;font-weight:800;color:#fff;text-shadow:0 0 4px rgba(0,0,0,.75)}
+.tbar.low b{animation:blink .45s ease-in-out infinite alternate}
+@keyframes blink{to{transform:scale(1.18)}}
 .go{background:var(--acc);color:#fff;font-size:18px;padding:12px 34px;margin-top:8px}
 .bub{position:absolute;z-index:3;background:var(--card);color:var(--fg);border:2px solid var(--acc2);box-shadow:0 2px 8px rgba(0,0,0,.25);line-height:1.45}
 .bub b{color:var(--acc2)}
@@ -76,13 +81,14 @@ button:active{transform:translateY(2px);box-shadow:none}
 <main>
   <div class="top"><h1>Koordinaten-Abenteuer</h1><span class="lvl" id="lvl"></span></div>
   <div class="path" id="path"></div>
-    <div class="wrap">
+    <div class="tbar" id="tb" style="display:none"><i id="tf"></i><b id="tt"></b></div>
+  <div class="wrap">
     <canvas id="c"></canvas>
     <div class="bub c" id="task"></div>
     <div class="toast" id="toast"></div>
     <div class="ov" id="ov"><div class="box"><h2 id="ovh">Geschafft!</h2><div class="stars" id="stars"></div><p id="ovp"></p><button id="next">Weiter</button></div></div>
   </div>
-  <div class="pos"><span>Du stehst bei <b id="cur">(0|0)</b></span><span>Schritte: <b id="mv">0</b></span><span id="tm" style="display:none"></span></div>
+  <div class="pos"><span>Du stehst bei <b id="cur">(0|0)</b></span><span>Schritte: <b id="mv">0</b></span></div>
   <div class="ctl">
     <div class="dpad">
       <button class="u" data-d="u" aria-label="hoch">▲</button>
@@ -133,12 +139,12 @@ function gen(i){
  const l=-ri(1,4),r=ri(1,4),b=-ri(1,4),t=ri(b+1,3),h=(t+ri(1,2))||1,m=Math.floor((l+r)/2);
  return[[l,b],[r,b],[r,t],[m,h],[l,t],[l,b]]}
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
-let li=0,pos,vis,ang=0,idx,trail,old=[],moves,hint,done,size,cell,tl=0,lt=0,lsec=-1,hard=false,st=0,bi=0,gv=[.7,.7],sp=[0,0],stage='play',gT=0,total=0,stars=[],scores=[],parts=[];
+let li=0,pos,vis,ang=0,idx,trail,old=[],moves,hint,done,size,cell,tmax=0,tl=0,lt=0,lsec=-1,hard=false,st=0,bi=0,gv=[.7,.7],sp=[0,0],stage='play',gT=0,total=0,stars=[],scores=[],parts=[];
 const $=id=>document.getElementById(id);
 const fmt=p=>"("+p[0]+"|"+p[1]+")";
 const cs=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 function resize(){const w=cv.parentElement.clientWidth,d=window.devicePixelRatio||1;size=w;cell=w/(2*R+2);st=cell*2;cv.width=w*d;cv.height=(w+st)*d;cv.style.height=(w+st)+"px";ctx.setTransform(d,0,0,d,0,0)}
-function start(i,from,keep){li=i;const L=LV[li];if(!keep&&!L.tut)L.pts=gen(li-1);if(L.tut)gv=[.7,.7];if(!L.tut)L.dl=intro(li);sp=from?from.slice():[0,0];pos=sp.slice();vis=sp.slice();idx=0;bi=0;trail=[sp.slice()];old=[];stage='play';moves=0;hint=!!L.tut;done=false;if((keep||hard)&&!L.tut)bi=9;tl=hard&&!L.tut?lim():0;lsec=-1;
+function start(i,from,keep){li=i;const L=LV[li];if(!keep&&!L.tut)L.pts=gen(li-1);if(L.tut)gv=[.7,.7];if(!L.tut)L.dl=intro(li);sp=from?from.slice():[0,0];pos=sp.slice();vis=sp.slice();idx=0;bi=0;trail=[sp.slice()];old=[];stage='play';moves=0;hint=!!L.tut;done=false;if((keep||hard)&&!L.tut)bi=9;tl=tmax=hard&&!L.tut?lim():0;lsec=-1;
  $('ov').classList.remove('on');$('hint').textContent=hint?"Tipp verstecken":"Tipp zeigen";info();ui()}
 function bl(){const L=LV[li];return L.tut?(stage=='gate'?L.gd:L.dlg[idx]):L.dl}
 function talk(){return bi<bl().length}
@@ -152,7 +158,7 @@ function cmp(){const L=LV[li],nm="ABCDEF";if(stage=='gate')return"Lauf zum Tor b
  return L.pts.map((p,k)=>(k<idx?"✓ ":"")+(L.fig?nm[k>=L.pts.length-1?0:k]:"")+fmt(p)).join(" → ")}
 function lim(){const L=LV[li];let o=0,p=sp.slice();L.pts.forEach(q=>{o+=Math.abs(q[0]-p[0])+Math.abs(q[1]-p[1]);p=q});return Math.ceil(3+o*.7)}
 function timeout(){toast("Zeit abgelaufen! Versuch es nochmal.");start(li,sp,1)}
-function ui(){const b=$('task');$('tut').style.display=$('hint').style.display=hard?"none":"";$('tm').style.display=hard&&!LV[li].tut?"":"none";
+function ui(){const b=$('task');$('tut').style.display=$('hint').style.display=hard?"none":"";$('tb').style.display=hard&&!LV[li].tut?"":"none";
  total=stars.reduce((a,b)=>a+(b||0),0);$('lvl').textContent=(li?"Level "+li+"/"+(LV.length-1):"Tutorial")+" · ★ "+total;
  $('path').innerHTML=LV.map((_,k)=>{const w=stage!='play';const c=(k<li||(k==li&&w))?'done':k==li?'cur':(k==li+1&&stage=='gate')?'open':'';const t=c=='done'?'★':c==''?'🔒':k;return '<span class="dot '+c+'">'+t+'</span>'}).join('');
  if(talk()){const bs=bl();b.className="bub big";b.innerHTML="<b>Ko · "+(bi+1)+"/"+bs.length+"</b> "+bs[bi].replace(/\{N\}/g,ch.name)+"<button class=\"nx\">"+(bi<bs.length-1?"Weiter ▸":"Los geht’s!")+"</button>"}
@@ -182,7 +188,8 @@ const X=x=>size/2+x*cell,Y=y=>st+size/2-y*cell;
 function draw(){requestAnimationFrame(draw);
  const nw=performance.now(),dt=Math.min(.1,(nw-lt)/1000);lt=nw;
  if(hard&&!LV[li].tut&&stage=='play'&&!done&&!talk()){tl-=dt;if(tl<=0){tl=0;timeout()}}
- const sc=Math.ceil(tl);if(sc!==lsec){lsec=sc;const e=$('tm');e.textContent="⏱ "+sc+" s";e.style.color=sc<=5?"#e11d48":""}
+ const f=tmax?Math.max(0,tl/tmax):0,fe=$('tf');fe.style.width=(f*100)+"%";fe.style.background=f>.5?"var(--acc2)":f>.25?"#f5a000":"#e11d48";
+ const sc=Math.ceil(tl);if(sc!==lsec){lsec=sc;$('tt').textContent="⏱ "+sc+" s";$('tb').classList.toggle('low',sc<=5&&tmax>0)}
  vis[0]+=(pos[0]-vis[0])*.3;vis[1]+=(pos[1]-vis[1])*.3;
  const grid=cs('--grid'),axis=cs('--axis'),acc=cs('--acc'),acc2=cs('--acc2'),mute=cs('--mute'),q=cs('--q'),fg=cs('--fg');
  ctx.clearRect(0,0,size,size+st);
@@ -258,7 +265,11 @@ function finish(){const sc=scores.reduce((a,b)=>a+(b||0),0),k="koord-hs-"+(hard?
 function fullReset(){stars=[];scores=[];$('ed').classList.remove('off');roll();start(0)}
 let rsT=0;$('rs').onclick=()=>{const b=$('rs');if(!rsT){b.textContent="Wirklich alles neu starten? Nochmal tippen";rsT=setTimeout(()=>{rsT=0;b.textContent="Ganzes Spiel neu starten"},3000);return}clearTimeout(rsT);rsT=0;b.textContent="Ganzes Spiel neu starten";fullReset()};
 roll();
-['gesturestart','gesturechange','gestureend'].forEach(g=>document.addEventListener(g,e=>e.preventDefault()));
+['gesturestart','gesturechange','gestureend','dblclick'].forEach(g=>document.addEventListener(g,e=>e.preventDefault()));
+document.addEventListener('touchstart',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
+addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault()},{passive:false});
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['+','-','=','_','0'].includes(e.key))e.preventDefault()});
 resize();start(0);draw();
 </script>
 </body>
