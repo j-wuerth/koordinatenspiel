@@ -2,14 +2,15 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Koordinaten-Abenteuer</title>
 <style>
 :root{--bg:#f4f1ea;--card:#fff;--fg:#1f2430;--mute:#6b7280;--grid:#d9d4c7;--axis:#1f2430;--acc:#e4572e;--acc2:#2a9d8f;--good:#2a9d8f;--q:rgba(31,36,48,.07);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171a21;--card:#232834;--fg:#eceff4;--mute:#9aa3b2;--grid:#343b4a;--axis:#eceff4;--acc:#ff7a52;--acc2:#4fd1c0;--good:#4fd1c0;--q:rgba(255,255,255,.05)}}
 :root[data-theme="dark"]{--bg:#171a21;--card:#232834;--fg:#eceff4;--mute:#9aa3b2;--grid:#343b4a;--axis:#eceff4;--acc:#ff7a52;--acc2:#4fd1c0;--good:#4fd1c0;--q:rgba(255,255,255,.05)}
 *{box-sizing:border-box}
-html,body{margin:0}
+html,body{margin:0;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button,canvas{touch-action:manipulation}
 body{background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center}
 main{width:100%;max-width:560px;padding:14px;display:flex;flex-direction:column;gap:10px}
 .top{display:flex;justify-content:space-between;align-items:baseline}
@@ -257,6 +258,7 @@ function finish(){const sc=scores.reduce((a,b)=>a+(b||0),0),k="koord-hs-"+(hard?
 function fullReset(){stars=[];scores=[];$('ed').classList.remove('off');roll();start(0)}
 let rsT=0;$('rs').onclick=()=>{const b=$('rs');if(!rsT){b.textContent="Wirklich alles neu starten? Nochmal tippen";rsT=setTimeout(()=>{rsT=0;b.textContent="Ganzes Spiel neu starten"},3000);return}clearTimeout(rsT);rsT=0;b.textContent="Ganzes Spiel neu starten";fullReset()};
 roll();
+['gesturestart','gesturechange','gestureend'].forEach(g=>document.addEventListener(g,e=>e.preventDefault()));
 resize();start(0);draw();
 </script>
 </body>
